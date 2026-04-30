@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 
-import { observe } from './observe.js'
+import { cleanupCache, listenersCache, observe } from './observe.js'
 import { wait } from './wait.js'
 
 test('emits data to callbacks', async () => {
@@ -208,6 +208,29 @@ test('cleans up emit function when last listener unwatch', async () => {
 
   unwatch2()
 
+  expect(cleanup).toHaveBeenCalledTimes(1)
+})
+
+test('removes cache entries after last listener unwatch', () => {
+  const id = 'mock'
+  const callback = vi.fn()
+  const cleanup = vi.fn()
+
+  const unwatch1 = observe(id, { emit: callback }, () => cleanup)
+  const unwatch2 = observe(id, { emit: callback }, () => cleanup)
+
+  expect(listenersCache.get(id)).toHaveLength(2)
+  expect(cleanupCache.has(id)).toBe(true)
+
+  unwatch1()
+
+  expect(listenersCache.get(id)).toHaveLength(1)
+  expect(cleanupCache.has(id)).toBe(true)
+
+  unwatch2()
+
+  expect(listenersCache.has(id)).toBe(false)
+  expect(cleanupCache.has(id)).toBe(false)
   expect(cleanup).toHaveBeenCalledTimes(1)
 })
 
